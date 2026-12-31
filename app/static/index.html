@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Company intelligence agent</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101215);--ink:light-dark(#16181d,#e8eaee);
+--dim:light-dark(#5d6470,#9aa2af);--line:light-dark(#e2e5ea,#2a2e35);--soft:light-dark(#f5f6f8,#181b20);
+--blue:light-dark(#1a5fd0,#7db0ff);--good:light-dark(#11703c,#6bd79a);--mid:light-dark(#8a5a00,#eab754);--bad:light-dark(#a92c2c,#f28b82)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}h3{font-size:14px;margin:22px 0 6px}
+p{margin:6px 0;max-width:75ch}.dim{color:var(--dim)}.small{font-size:13px}
+button,.btn{font:inherit;padding:7px 14px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.main{background:light-dark(#1a5fd0,#2c6fdc);border-color:transparent;color:#fff}button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}a{color:var(--blue)}
+#layout{display:grid;gap:20px;margin-top:20px}
+#layout.open{grid-template-columns:minmax(250px,1fr) minmax(0,2fr)}
+#list button{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 8px}
+#list button:hover,#list button[aria-current=true]{background:var(--soft)}
+#list .why{grid-column:1/-1;font-size:13px;color:var(--dim)}#layout.open .why{display:none}
+.strong_fit{color:var(--good)}.possible_fit{color:var(--mid)}.not_fit{color:var(--bad)}.insufficient_evidence{color:var(--dim)}
+.fit{font-weight:600}#detail{overflow-wrap:anywhere}
+ul{padding-left:18px;margin:6px 0}li{margin:7px 0}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}#msg:empty{display:none}#msg{margin-top:14px;padding:9px 12px;background:var(--soft);border-radius:7px}
+@media(max-width:760px){#layout.open{grid-template-columns:1fr}#layout.open #detail{order:-1}}
+</style>
+</head>
+<body><main>
+<header>
+  <div><h1>Company intelligence agent</h1>
+  <p class="dim">Is this company a customer or a data partner for LH2 AI Labs? Add one to the sheet and it is judged automatically.</p></div>
+  <div><a class="btn" id="sheet" hidden target="_blank" rel="noopener">Open the sheet</a>
+  <button class="main" id="run">Run now</button></div>
+</header>
+<div id="msg" role="status"></div>
+<div id="layout"><section id="list" aria-label="Companies"></section><section id="detail" hidden aria-label="Verdict"></section></div>
+<h3>Recent runs</h3><div class="scroll"><table id="runs"></table></div>
+<p class="small dim">Query it yourself: <a href="/docs">API reference</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let current=null;
+// All page content is scraped or model-written, so it is only ever inserted as text.
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(k=>k!=null));return e}
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error((await r.json().catch(()=>({}))).detail||r.status);return r.json()};
+const words=s=>s.replaceAll('_',' '),pct=n=>Math.round(n*100)+'%',when=t=>t?new Date(t*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
+const link=(url,text)=>/^https?:\/\//.test(url)?el('a',{href:url,target:'_blank',rel:'noopener noreferrer',textContent:text}):el('span',{textContent:text});
+function fitLabel(v){return el('span',{className:'fit '+v.fit,textContent:`${words(v.fit)}, ${pct(v.confidence)}`})}
+
+async function load(){
+  try{
+    const[companies,runs]=await Promise.all([get('/api/companies'),get('/api/runs')]);
+    $('list').replaceChildren(...(companies.length?companies.map(c=>{
+      const b=el('button',{onclick:()=>show(c.key)},el('strong',{textContent:c.name}),
+        c.verdict?fitLabel(c.verdict):el('span',{className:'dim',textContent:words(c.status)}),
+        c.verdict&&el('span',{className:'why',textContent:c.verdict.rationale}));
+      b.setAttribute('aria-current',c.key===current);return b})
+      :[el('p',{className:'dim',textContent:'No companies yet. Add a name and website to the sheet, then choose Run now.'})]));
+    $('runs').replaceChildren(el('tr',{},...['Started','Trigger','Status','Result'].map(t=>el('th',{textContent:t}))),
+      ...runs.map(r=>el('tr',{},...[when(r.created_at),r.trigger,r.status,
+        r.error||r.stats.skipped||Object.entries(r.stats).filter(x=>x[1]).map(([k,v])=>`${v} ${k}`).join(', ')||(r.finished_at?'nothing to do':'')]
+        .map(t=>el('td',{textContent:t})))));
+    const active=runs.find(r=>['queued','running'].includes(r.status));
+    $('run').disabled=!!active;$('run').textContent=active?'Running…':'Run now';
+    if(current)await show(current,true);
+  }catch(e){$('msg').textContent='Could not load data: '+e.message}
+}
+async function show(key,refresh){
+  current=key;const c=await get('/api/companies/'+encodeURIComponent(key)),v=c.verdict,d=$('detail');
+  if(current!==key)return;
+  const facts=Object.fromEntries((v?.facts||[]).map(f=>[f.id,f]));
+  const cites=ids=>el('ul',{className:'small'},...ids.map(i=>el('li',{},link(facts[i].url,`${i} ${facts[i].source}`),
+    ` ${facts[i].text}`,facts[i].identity==='name_match'?el('span',{className:'dim',textContent:' (matched by name only)'}):null)));
+  d.replaceChildren(el('header',{},el('h2',{textContent:c.name}),el('button',{textContent:'Close',onclick:()=>{current=null;d.hidden=true;$('layout').className='';load()}})),
+    link('https://'+c.key,c.key));
+  if(v)d.append(el('p',{},fitLabel(v),v.track!=='none'?` as ${words(v.track)}`:''),el('p',{textContent:v.rationale}),
+    el('p',{className:'small dim',textContent:(v.model_confidence!=null?`The model said ${pct(v.model_confidence)}; the evidence allows at most ${pct(v.confidence_cap)}`:`Capped at ${pct(v.confidence_cap)}`)+`: ${v.cap_reasons.join('; ')}.`}),
+    ...v.notes.map(n=>el('p',{className:'small dim',textContent:'Check: '+n})),
+    el('h3',{textContent:'Ask next'}),el('p',{textContent:v.follow_up_question}),
+    el('h3',{textContent:'Evidence'}),v.evidence.length?el('ul',{},...v.evidence.map(e=>el('li',{},el('strong',{textContent:e.claim}),el('div',{textContent:e.why_it_matters}),cites(e.fact_ids)))):el('p',{className:'dim',textContent:'None'}),
+    el('h3',{textContent:'Criteria'}),el('div',{className:'scroll'},el('table',{},...v.criteria.map(k=>el('tr',{},el('td',{textContent:words(k.criterion)}),el('td',{textContent:k.assessment}),el('td',{textContent:k.reasoning+(k.fact_ids.length?` [${k.fact_ids.join(', ')}]`:'')}))))));
+  else d.append(el('p',{className:'dim',textContent:`Not judged yet: ${words(c.status)}. ${c.last_error||''}`}));
+  d.append(el('h3',{textContent:'Signals'}),el('div',{className:'scroll'},el('table',{},...c.signals.map(s=>el('tr',{},el('td',{textContent:s.source}),el('td',{textContent:s.status}),el('td',{textContent:s.error||`${s.facts.length} facts`}),el('td',{textContent:when(s.collected_at)}))))));
+  d.hidden=false;$('layout').className='open';if(!refresh){load();if(innerWidth<760)d.scrollIntoView()}
+}
+$('run').onclick=async()=>{$('run').disabled=true;
+  try{const r=await fetch('/api/run',{method:'POST'}),b=await r.json();if(!r.ok)throw Error(b.detail);
+    $('msg').textContent=b.started?'Run started. New rows are usually judged within two or three minutes.':'A run is already in progress.'}
+  catch(e){$('msg').textContent=e.message}load()};
+get('/api/config').then(c=>{if(c.sheet_url){$('sheet').href=c.sheet_url;$('sheet').hidden=false}});
+load();setInterval(load,8000);
+</script></body></html>

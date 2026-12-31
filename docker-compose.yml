@@ -1,0 +1,17 @@
+# Local stack: the same image as production plus Postgres.  docker compose up --build
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:local@db/postgres
+      EXECUTION: inline
+    depends_on:
+      db: {condition: service_healthy}
+  db:
+    image: postgres:17-alpine
+    environment: {POSTGRES_PASSWORD: local}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: {test: pg_isready -U postgres, interval: 2s, retries: 20}
+volumes: {pgdata: {}}

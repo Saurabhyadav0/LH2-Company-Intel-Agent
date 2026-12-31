@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.db
+.env
+*service-account*.json
+.pytest_cache/
+.ruff_cache/
+local_sheet.csv
+.DS_Store
+.git
+tests/
