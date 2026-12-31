@@ -21,7 +21,7 @@ log = logging.getLogger("pipeline")
 SOURCES = ("jobs", "news", "opensource", "website")
 
 
-# --- enrich ---------------------------------------------------------------------------------
+# enrich
 
 def _collect(key: str, source: str, fn, *args) -> dict:
     """Run one collector. Whatever goes wrong is recorded as that source's result, never raised."""
@@ -51,13 +51,13 @@ def enrich(company: dict, fresh: bool) -> list[dict]:
     return db.signals_for(key)
 
 
-# --- sync back --------------------------------------------------------------------------------
+# sync back
 
 def sheet_fields(verdict: dict, when: float) -> dict[str, str]:
     body = verdict
     cited = {f["id"]: f for f in body["facts"]}
     evidence = "\n".join(
-        f"• {e['claim']} → {e['why_it_matters']} ["
+        f"• {e['claim']} - {e['why_it_matters']} ["
         + ", ".join(f"{i} {cited[i]['source']}" for i in e["fact_ids"]) + "]"
         for e in body["evidence"])
     return {
@@ -91,7 +91,7 @@ def _mark(sheet, key: str, text: str) -> None:
         log.warning("could not update status for %s: %s", key, e)
 
 
-# --- source -----------------------------------------------------------------------------------
+# source
 
 def intake(sheet) -> tuple[list[str], set[str]]:
     """Register every row; return (domains in the sheet, domains someone asked to rerun)."""
@@ -146,7 +146,7 @@ def has_work(sheet) -> bool:
             or db.one(sa.select(db.verdicts.c.id).where(db.verdicts.c.synced_at.is_(None))) is not None)
 
 
-# --- run ----------------------------------------------------------------------------------------
+# run
 
 def process(company: dict, run_id: str, sheet, fresh: bool) -> str:
     key = company["key"]

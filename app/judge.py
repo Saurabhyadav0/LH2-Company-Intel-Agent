@@ -102,7 +102,7 @@ def prompt_for(company: dict, signals: list[dict], facts: list[dict]) -> str:
             f"<facts>\n{listing}\n</facts>")
 
 
-# --- providers ------------------------------------------------------------------------------
+# providers
 
 def _providers() -> list[tuple[str, str, str]]:
     out = []
@@ -150,7 +150,7 @@ def ask_llm(user: str) -> tuple[dict, str]:
     raise JudgeUnavailable("; ".join(errors)[:500])
 
 
-# --- grounding ------------------------------------------------------------------------------
+# grounding
 
 BUYER = {"trains_models", "needs_expert_eval", "momentum"}
 PARTNER = {"holds_scarce_data", "can_license"}

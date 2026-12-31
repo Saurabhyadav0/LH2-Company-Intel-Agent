@@ -22,7 +22,7 @@ A company whose core business is selling training data or labelling is a competi
 - `strong_fit`: a core criterion plus a second one on the same track, from two independent sources
 - `possible_fit`: a plausible track, but the evidence is inferred, thin or mixed
 - `not_fit`: the evidence points away from both tracks, or shows a competitor
-- `insufficient_evidence`: the signals do not let anyone tell. This is an honest answer, not an error
+- `insufficient_evidence`: there is not enough to decide either way
 
 This is my reading of lh2.ai. The definition lives in one place, [`app/judge.py`](app/judge.py).
 
@@ -41,7 +41,7 @@ flowchart LR
 One codebase runs in both places. `EXECUTION=github` hands runs to an Actions worker; `EXECUTION=inline` runs them in
 the web container, which is what `docker compose` does and what any host with 1 GB or more of memory can do.
 
-**One run:** read the sheet → collect signals → save them → judge → save the verdict → write it to the sheet. Each step
+**One run:** read the sheet, collect signals, save them, judge, save the verdict, write it to the sheet. Each step
 is saved before the next starts, and the sheet is re-read between companies.
 
 | Signal | Source | What it tells us |

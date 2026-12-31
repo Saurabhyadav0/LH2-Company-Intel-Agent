@@ -116,7 +116,7 @@ def run(stmt) -> int:
         return conn.execute(stmt).rowcount
 
 
-# --- companies -----------------------------------------------------------------------------
+# companies
 
 def register(key: str, name: str, website: str) -> None:
     now = time.time()
@@ -138,7 +138,7 @@ def due(keys: list[str]) -> list[dict]:
     ).order_by(sa.case((c.status == "pending", 0), else_=1), c.next_attempt_at, c.created_at))
 
 
-# --- signals and verdicts --------------------------------------------------------------------
+# signals and verdicts
 
 def save_signal(key: str, source: str, status: str, facts: list, error: str | None) -> None:
     with engine().begin() as conn:
@@ -166,7 +166,7 @@ def latest_verdict(key: str) -> dict | None:
                .order_by(verdicts.c.created_at.desc()).limit(1))
 
 
-# --- runs and the lock -------------------------------------------------------------------------
+# runs and the lock
 
 def create_run(trigger: str, status: str = "queued", run_id: str | None = None) -> str:
     run_id = run_id or uuid.uuid4().hex[:12]
