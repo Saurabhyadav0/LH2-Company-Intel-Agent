@@ -7,3 +7,4 @@ __pycache__/
 .ruff_cache/
 local_sheet.csv
 .DS_Store
+.neon
