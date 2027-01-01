@@ -3,8 +3,8 @@
 Add a company to a Google Sheet. A few minutes later the sheet says whether it is a fit for LH2 AI Labs, how sure
 the agent is, what evidence that rests on, and what to ask on the first call.
 
-- **App:** _add Render URL_
-- **Sheet (editable):** _add sheet URL_
+- **App:** https://company-intel-agent-5au5.onrender.com (free tier: the first load can take a minute)
+- **Sheet (editable):** https://docs.google.com/spreadsheets/d/18IIPR5dU3JwBSyA-y2hKFYUEIw38MyX9PizYstoao8w/edit
 - **Demo video:** _add link_
 
 ## What "fit" means here
